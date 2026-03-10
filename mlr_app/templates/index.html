@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Universal MLR Predictor</title>
+</head>
+<body style="font-family: Arial, sans-serif; margin: 40px;">
+
+    <h2>Universal Multiple Linear Regression Engine</h2>
+    <p>Upload a CSV, train a custom MLR model, and input specific values to get a prediction.</p>
+
+    <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+        <label for="csv_file">Upload CSV Dataset:</label><br>
+        <input type="file" name="csv_file" id="csvFileInput" accept=".csv" required><br><br>
+
+        <div id="live_preview_container"
+            style="max-height: 300px; max-width: 100%; overflow: auto; border: 1px solid #ccc; padding: 10px; margin-bottom: 20px; display: none;">
+        </div>
+
+        <label for="target_col">Which column do you want to predict? (Target - Exact name):</label><br>
+        <input type="text" name="target_col" placeholder="e.g., Price" required><br><br>
+
+        <label>Which 2 columns do you want to use to predict, and what are their values?</label><br>
+        <input type="text" name="predictor_1" placeholder="Predictor 1 Name" required>
+        <input type="number" step="any" name="val_1" placeholder="Value for Predictor 1" required><br><br>
+        
+        <input type="text" name="predictor_2" placeholder="Predictor 2 Name" required>
+        <input type="number" step="any" name="val_2" placeholder="Value for Predictor 2" required><br><br>
+
+        <button type="submit" style="padding: 10px 20px; background-color: #28a745; color: white; border: none; cursor: pointer;">Train Model & Predict Value</button>
+    </form>
+
+    <hr>
+
+    {% if accuracy %}
+    <h3>Model Accuracy (R² Score): {{ accuracy }}%</h3>
+    {% endif %}
+
+    {% if single_prediction is not None %}
+    <div style="background-color: #eef; padding: 20px; border-left: 5px solid #0056b3; margin-top: 20px;">
+        <h3 style="margin-top: 0;">Prediction Result</h3>
+        <p style="font-size: 1.2em;">Based on your inputs, the predicted <b>{{ target_col }}</b> is: <br>
+        <strong style="font-size: 1.8em; color: #0056b3;">{{ single_prediction }}</strong></p>
+    </div>
+    {% endif %}
+
+    {% if error %}
+    <p style="color:red; background: #ffe6e6; padding: 10px; border: 1px solid red;"><b>Error:</b> {{ error }}</p>
+    {% endif %}
+
+    <script>
+        document.getElementById('csvFileInput').addEventListener('change', function (e) {
+            const fileInput = e.target;
+            if (fileInput.files.length === 0) return;
+
+            const file = fileInput.files[0];
+            const formData = new FormData();
+            formData.append('csv_file', file);
+
+            const previewContainer = document.getElementById('live_preview_container');
+            previewContainer.style.display = 'block';
+            previewContainer.innerHTML = '<i>Loading preview...</i>';
+
+            // Fetch the CSRF token from the DOM to send in headers
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+            fetch('/preview_csv/', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': csrfToken
+                }
+            })
+                .then(response => response.text())
+                .then(html => {
+                    previewContainer.innerHTML = html;
+                })
+                .catch(error => {
+                    previewContainer.innerHTML = '<span style="color:red;">Failed to preview dataset.</span>';
+                });
+        });
+    </script>
+</body>
+</html>
